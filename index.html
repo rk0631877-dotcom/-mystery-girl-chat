@@ -1,1 +1,89 @@
 
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mystery Girl - New Year Chat</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#f4eaff;
+ font-family:Arial,sans-serif;
+ display:flex;justify-content:center;
+ min-height:100vh;
+}
+.app{
+ width:100%;max-width:430px;
+ background:white;min-height:100vh;
+}
+.header{
+ background:#8129a8;color:white;
+ padding:22px;text-align:center;
+}
+.header h2{margin:0 0 7px}
+.notice{
+ background:#fff1c9;padding:12px;
+ text-align:center;font-size:13px;
+}
+.chat{
+ padding:18px;height:60vh;
+ overflow-y:auto;background:#faf7ff;
+}
+.msg{
+ padding:12px 15px;border-radius:15px;
+ margin:10px 0;max-width:85%;
+ background:#eee2fa;width:fit-content;
+}
+.me{
+ margin-left:auto;background:#d9f8df;
+}
+.input{
+ display:flex;padding:12px;gap:8px;
+ border-top:1px solid #ddd;
+}
+input{
+ flex:1;padding:13px;border:1px solid #ccc;
+ border-radius:25px;min-width:0;
+}
+button{
+ background:#8129a8;color:white;
+ border:0;border-radius:25px;
+ padding:12px 18px;
+}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="header">
+  <h2>✨ Mystery Girl ✨</h2>
+  <div>New Year Special Chat</div>
+ </div>
+ <div class="notice">
+  🎭 यह एक fictional character के साथ मजेदार New Year game है।
+ </div>
+ <div class="chat" id="chat">
+  <div class="msg">Hello! 😊 Welcome to my mystery chat.</div>
+  <div class="msg">Guess karo, New Year par tumhare liye kya surprise hai? 🎁</div>
+ </div>
+ <div class="input">
+  <input id="message" placeholder="Apna message likho...">
+  <button onclick="send()">Send</button>
+ </div>
+</div>
+<script>
+function send(){
+ const input=document.getElementById('message');
+ const value=input.value.trim();
+ if(!value)return;
+ const box=document.getElementById('chat');
+ const msg=document.createElement('div');
+ msg.className='msg me';
+ msg.textContent=value;
+ box.appendChild(msg);
+ input.value='';
+ box.scrollTop=box.scrollHeight;
+}
+</script>
+</body>
+</html>
