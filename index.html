@@ -2,111 +2,248 @@
 <!DOCTYPE html>
 <html lang="hi">
 <head>
-<meta name="admin-label" content="RaviAdmin2026">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mystery Girl - New Year Chat</title>
+<title>Mystery Chat</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#f4eaff;
- font-family:Arial,sans-serif;
- display:flex;justify-content:center;
- min-height:100vh;
-}
-.app{
- width:100%;max-width:430px;
- background:white;min-height:100vh;
-}
-.header{
- background:#8129a8;color:white;
- padding:22px;text-align:center;
-}
-.header h2{margin:0 0 7px}
-.notice{
- background:#fff1c9;padding:12px;
- text-align:center;font-size:13px;
-}
-.chat{
- padding:18px;height:60vh;
- overflow-y:auto;background:#faf7ff;
-}
-.msg{
- padding:12px 15px;border-radius:15px;
- margin:10px 0;max-width:85%;
- background:#eee2fa;width:fit-content;
-}
-.me{
- margin-left:auto;background:#d9f8df;
-}
-.input{
- display:flex;padding:12px;gap:8px;
- border-top:1px solid #ddd;
-}
-input{
- flex:1;padding:13px;border:1px solid #ccc;
- border-radius:25px;min-width:0;
-}
-button{
- background:#8129a8;color:white;
- border:0;border-radius:25px;
- padding:12px 18px;
-}
+body{margin:0;background:#101323;color:white;font-family:Arial,sans-serif}
+main{max-width:520px;margin:25px auto;padding:18px}
+.card{background:#202640;padding:20px;border-radius:16px;margin-bottom:15px}
+h1{text-align:center;color:#c9a7ff}
+input,button{width:100%;padding:13px;margin:7px 0;border:0;border-radius:9px;font-size:16px}
+input{background:#fff;color:#222}
+button{background:#8c62dc;color:white;font-weight:bold}
+button:disabled{opacity:.5}
+#chat{height:350px;overflow:auto;background:#151a2c;padding:12px;border-radius:12px}
+.msg{padding:10px;margin:8px 0;border-radius:10px;max-width:85%;overflow-wrap:anywhere}
+.me{background:#57418b;margin-left:auto}
+.other{background:#343d58}
+.small{font-size:12px;color:#c7c7d8}
+.hidden{display:none}
 </style>
 </head>
 <body>
-<div class="app">
- <div class="header">
-  <h2>✨ Mystery Girl ✨</h2>
-  <div>New Year Special Chat</div>
- </div>
- <div class="notice">
-  🎭 यह एक fictional character के साथ मजेदार New Year game है।
- </div>
- <div class="chat" id="chat">
-  <div class="msg">Hello! 😊 Welcome to my mystery chat.</div>
-  <div class="msg">Guess karo, New Year par tumhare liye kya surprise hai? 🎁</div>
- </div>
- <div class="input">
-  <input id="message" placeholder="Apna message likho...">
-  <button onclick="send()">Send</button>
- </div>
+<main>
+<h1>✨ Mystery Chat ✨</h1>
+
+<div id="login" class="card hidden">
+<h3>Admin Login</h3>
+<input id="email" type="email" placeholder="Admin email">
+<input id="password" type="password" placeholder="Password">
+<button id="loginBtn">Login</button>
+<p id="loginError" class="small"></p>
 </div>
-<script>
-function send(){
- const input=document.getElementById('message');
- const value=input.value.trim();
- if(!value)return;
- const box=document.getElementById('chat');
- const msg=document.createElement('div');
- msg.className='msg me';
- msg.textContent=value;
- box.appendChild(msg);
- input.value='';
- box.scrollTop=box.scrollHeight;
-}
-</script>
+
+<div id="adminPanel" class="card hidden">
+<h3>Admin Panel</h3>
+<button id="createRoom">Create New Private Chat</button>
+<div id="roomResult"></div>
+</div>
+
+<div id="chatPanel" class="card hidden">
+<h3 id="chatTitle">Mystery Chat</h3>
+<p class="small">Yeh ek fictional chat experience hai.</p>
+<div id="chat"></div>
+<input id="message" maxlength="1000" placeholder="Apna message likho...">
+<button id="send">Send</button>
+<button id="share">WhatsApp par link share karo</button>
+<p id="status" class="small"></p>
+</div>
+</main>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getFirestore } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { getAuth } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 
-const firebaseConfig = {
-  apiKey: "AIzaSyBpDjsh-3czaZbqXndGFoIXYhr_URacmxw",
-  authDomain: "mystery-girl-chat.firebaseapp.com",
-  projectId: "mystery-girl-chat",
-  storageBucket: "mystery-girl-chat.firebasestorage.app",
-  messagingSenderId: "350810867557",
-  appId: "1:350810867557:web:76641891995746101a038c",
-  measurementId: "G-Q0RLYMYNLZ"
+import {
+getAuth,onAuthStateChanged,signInWithEmailAndPassword,
+signInAnonymously
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+import {
+getFirestore,collection,doc,setDoc,getDoc,updateDoc,
+addDoc,onSnapshot,query,orderBy,serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig={
+apiKey:"AIzaSyBpDjsh-3czaZbqXndGFoIXYhr_URacmxw",
+authDomain:"mystery-girl-chat.firebaseapp.com",
+projectId:"mystery-girl-chat",
+storageBucket:"mystery-girl-chat.firebasestorage.app",
+messagingSenderId:"350810867557",
+appId:"1:350810867557:web:76641891995746101a038c",
+measurementId:"G-Q0RLYMYNLZ"
 };
 
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-const auth = getAuth(app);
+const ADMIN_UID="aOj2dLwrMUVSVVizGJWx2XBBNcg2";
 
-console.log("MysteryChat Firebase connected");
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+
+const $=id=>document.getElementById(id);
+let currentRoom=null;
+let unsubscribe=null;
+let currentUser=null;
+let isAdmin=false;
+
+const roomId=new URLSearchParams(location.search).get("room");
+
+function show(id){
+$(id).classList.remove("hidden");
+}
+function hide(id){
+$(id).classList.add("hidden");
+}
+
+$("loginBtn").onclick=async()=>{
+$("loginError").textContent="Logging in...";
+try{
+await signInWithEmailAndPassword(
+auth,$("email").value.trim(),$("password").value
+);
+}catch(e){
+$("loginError").textContent="Login failed: "+e.message;
+}
+};
+
+onAuthStateChanged(auth,async user=>{
+if(!user)return;
+currentUser=user;
+isAdmin=user.uid===ADMIN_UID;
+
+if(roomId){
+try{
+if(!isAdmin && user.isAnonymous===false){
+$("status").textContent="Please open the guest link in a guest session.";
+return;
+}
+await joinRoom(roomId);
+}catch(e){
+$("status").textContent="Chat open nahi hui: "+e.message;
+}
+}else if(isAdmin){
+show("adminPanel");
+hide("login");
+}else{
+show("login");
+}
+});
+
+async function joinRoom(id){
+const ref=doc(db,"rooms",id);
+const snap=await getDoc(ref);
+if(!snap.exists())throw Error("Invalid chat link");
+
+if(!isAdmin){
+if(!currentUser.isAnonymous)
+throw Error("Guest login required");
+const data=snap.data();
+if(data.participantUid && data.participantUid!==currentUser.uid)
+throw Error("This private chat is already joined on another account.");
+if(!data.participantUid){
+await updateDoc(ref,{participantUid:currentUser.uid});
+}
+}
+
+currentRoom=id;
+hide("login");
+hide("adminPanel");
+show("chatPanel");
+$("chatTitle").textContent=isAdmin?"Admin Chat":"Mystery Chat";
+
+if(unsubscribe)unsubscribe();
+
+const q=query(
+collection(db,"rooms",id,"messages"),
+orderBy("createdAt","asc")
+);
+
+unsubscribe=onSnapshot(q,snapshot=>{
+const box=$("chat");
+box.innerHTML="";
+snapshot.forEach(item=>{
+const m=item.data();
+const div=document.createElement("div");
+div.className="msg "+(m.senderUid===currentUser.uid?"me":"other");
+const label=document.createElement("b");
+label.textContent=m.senderUid===ADMIN_UID?"Admin":"Guest";
+const content=document.createElement("div");
+content.textContent=m.text;
+div.append(label,content);
+box.appendChild(div);
+});
+box.scrollTop=box.scrollHeight;
+});
+}
+
+$("createRoom").onclick=async()=>{
+try{
+const ref=doc(collection(db,"rooms"));
+await setDoc(ref,{
+participantUid:null,
+createdAt:serverTimestamp(),
+createdBy:currentUser.uid
+});
+const link=location.origin+location.pathname+"?room="+ref.id;
+$("roomResult").innerHTML="";
+const p=document.createElement("p");
+p.textContent="Private chat link:";
+const input=document.createElement("input");
+input.readOnly=true;
+input.value=link;
+const copy=document.createElement("button");
+copy.textContent="Copy Link";
+copy.onclick=async()=>{
+await navigator.clipboard.writeText(link);
+copy.textContent="Copied!";
+};
+const open=document.createElement("button");
+open.textContent="Open Chat";
+open.onclick=()=>location.href=link;
+$("roomResult").append(p,input,copy,open);
+}catch(e){
+alert("Room create nahi hui: "+e.message);
+}
+};
+
+$("send").onclick=async()=>{
+const text=$("message").value.trim();
+if(!text||!currentRoom)return;
+$("send").disabled=true;
+try{
+await addDoc(collection(db,"rooms",currentRoom,"messages"),{
+text,
+senderUid:currentUser.uid,
+createdAt:serverTimestamp()
+});
+$("message").value="";
+}catch(e){
+$("status").textContent="Message send nahi hua: "+e.message;
+}
+$("send").disabled=false;
+};
+
+$("message").addEventListener("keydown",e=>{
+if(e.key==="Enter")$("send").click();
+});
+
+$("share").onclick=async()=>{
+const link=location.href;
+const text="Mera Mystery Chat link: "+link;
+window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank");
+};
+
+if(roomId){
+try{
+if(!auth.currentUser){
+await signInAnonymously(auth);
+}
+}catch(e){
+$("status").textContent="Guest login error: "+e.message;
+}
+}
 </script>
 </body>
 </html>
