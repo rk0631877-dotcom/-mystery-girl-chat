@@ -12,7 +12,7 @@ main{max-width:520px;margin:25px auto;padding:18px}
 .card{background:#202640;padding:20px;border-radius:16px;margin-bottom:15px}
 h1{text-align:center;color:#c9a7ff}
 input,button{width:100%;padding:13px;margin:7px 0;border:0;border-radius:9px;font-size:16px}
-input{background:#fff;color:#222}
+input{background:white;color:#222}
 button{background:#8c62dc;color:white;font-weight:bold}
 button:disabled{opacity:.5}
 #chat{height:350px;overflow:auto;background:#151a2c;padding:12px;border-radius:12px}
@@ -21,11 +21,13 @@ button:disabled{opacity:.5}
 .other{background:#343d58}
 .small{font-size:12px;color:#c7c7d8}
 .hidden{display:none}
+.roomItem{background:#151a2c;padding:12px;border-radius:10px;margin:10px 0}
 </style>
 </head>
 <body>
 <main>
 <h1>✨ Mystery Chat ✨</h1>
+<p id="loading" class="small">Loading...</p>
 
 <div id="login" class="card hidden">
 <h3>Admin Login</h3>
@@ -39,6 +41,9 @@ button:disabled{opacity:.5}
 <h3>Admin Panel</h3>
 <button id="createRoom">Create New Private Chat</button>
 <div id="roomResult"></div>
+<h3>Your Private Chats</h3>
+<div id="roomsList"></div>
+<button id="logout">Logout</button>
 </div>
 
 <div id="chatPanel" class="card hidden">
@@ -58,12 +63,13 @@ from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 
 import {
 getAuth,onAuthStateChanged,signInWithEmailAndPassword,
-signInAnonymously
+signInAnonymously,signOut
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
 import {
 getFirestore,collection,doc,setDoc,getDoc,updateDoc,
-addDoc,onSnapshot,query,orderBy,serverTimestamp
+addDoc,onSnapshot,query,orderBy,serverTimestamp,
+getDocs,runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig={
@@ -83,18 +89,19 @@ const auth=getAuth(app);
 const db=getFirestore(app);
 
 const $=id=>document.getElementById(id);
-let currentRoom=null;
-let unsubscribe=null;
-let currentUser=null;
-let isAdmin=false;
-
 const roomId=new URLSearchParams(location.search).get("room");
 
-function show(id){
-$(id).classList.remove("hidden");
-}
-function hide(id){
-$(id).classList.add("hidden");
+let currentUser=null;
+let currentRoom=null;
+let isAdmin=false;
+let unsubscribe=null;
+let starting=false;
+
+function show(id){$(id).classList.remove("hidden")}
+function hide(id){$(id).classList.add("hidden")}
+
+function errorText(e){
+return e?.message || "Unknown error";
 }
 
 $("loginBtn").onclick=async()=>{
@@ -104,54 +111,79 @@ await signInWithEmailAndPassword(
 auth,$("email").value.trim(),$("password").value
 );
 }catch(e){
-$("loginError").textContent="Login failed: "+e.message;
+$("loginError").textContent="Login failed: "+errorText(e);
 }
 };
 
-onAuthStateChanged(auth,async user=>{
-if(!user)return;
-currentUser=user;
-isAdmin=user.uid===ADMIN_UID;
-
-if(roomId){
+async function loadRooms(){
+const list=$("roomsList");
+list.textContent="Loading chats...";
 try{
-if(!isAdmin && user.isAnonymous===false){
-$("status").textContent="Please open the guest link in a guest session.";
+const snap=await getDocs(collection(db,"rooms"));
+list.innerHTML="";
+if(snap.empty){
+list.textContent="Abhi koi chat nahi bani hai.";
 return;
 }
-await joinRoom(roomId);
+snap.forEach(item=>{
+const box=document.createElement("div");
+box.className="roomItem";
+const title=document.createElement("p");
+title.textContent="Private Chat: "+item.id;
+const open=document.createElement("button");
+open.textContent="Open Chat";
+open.onclick=()=>location.href=location.pathname+"?room="+item.id;
+const copy=document.createElement("button");
+copy.textContent="Copy Link";
+copy.onclick=async()=>{
+const link=location.origin+location.pathname+"?room="+item.id;
+try{
+await navigator.clipboard.writeText(link);
+copy.textContent="Copied!";
 }catch(e){
-$("status").textContent="Chat open nahi hui: "+e.message;
+prompt("Copy this link:",link);
 }
-}else if(isAdmin){
-show("adminPanel");
-hide("login");
-}else{
-show("login");
-}
+};
+box.append(title,open,copy);
+list.appendChild(box);
 });
+}catch(e){
+list.textContent="Chats load nahi hui: "+errorText(e);
+}
+}
 
 async function joinRoom(id){
 const ref=doc(db,"rooms",id);
-const snap=await getDoc(ref);
+let roomData;
+
+await runTransaction(db,async transaction=>{
+const snap=await transaction.get(ref);
 if(!snap.exists())throw Error("Invalid chat link");
+
+roomData=snap.data();
 
 if(!isAdmin){
 if(!currentUser.isAnonymous)
-throw Error("Guest login required");
-const data=snap.data();
-if(data.participantUid && data.participantUid!==currentUser.uid)
-throw Error("This private chat is already joined on another account.");
-if(!data.participantUid){
-await updateDoc(ref,{participantUid:currentUser.uid});
+throw Error("Guest link ke liye guest session chahiye.");
+
+if(roomData.participantUid &&
+roomData.participantUid!==currentUser.uid)
+throw Error("Yeh private chat kisi doosre guest se judi hai.");
+
+if(!roomData.participantUid){
+transaction.update(ref,{participantUid:currentUser.uid});
 }
 }
+});
 
 currentRoom=id;
+hide("loading");
 hide("login");
 hide("adminPanel");
 show("chatPanel");
+
 $("chatTitle").textContent=isAdmin?"Admin Chat":"Mystery Chat";
+$("status").textContent="Connected";
 
 if(unsubscribe)unsubscribe();
 
@@ -166,15 +198,21 @@ box.innerHTML="";
 snapshot.forEach(item=>{
 const m=item.data();
 const div=document.createElement("div");
-div.className="msg "+(m.senderUid===currentUser.uid?"me":"other");
+div.className="msg "+
+(m.senderUid===currentUser.uid?"me":"other");
+
 const label=document.createElement("b");
 label.textContent=m.senderUid===ADMIN_UID?"Admin":"Guest";
+
 const content=document.createElement("div");
 content.textContent=m.text;
+
 div.append(label,content);
 box.appendChild(div);
 });
 box.scrollTop=box.scrollHeight;
+},e=>{
+$("status").textContent="Chat error: "+errorText(e);
 });
 }
 
@@ -186,41 +224,55 @@ participantUid:null,
 createdAt:serverTimestamp(),
 createdBy:currentUser.uid
 });
+
 const link=location.origin+location.pathname+"?room="+ref.id;
-$("roomResult").innerHTML="";
+const result=$("roomResult");
+result.innerHTML="";
+
 const p=document.createElement("p");
-p.textContent="Private chat link:";
+p.textContent="New private chat link:";
+
 const input=document.createElement("input");
 input.readOnly=true;
 input.value=link;
+
 const copy=document.createElement("button");
 copy.textContent="Copy Link";
 copy.onclick=async()=>{
+try{
 await navigator.clipboard.writeText(link);
 copy.textContent="Copied!";
+}catch(e){
+prompt("Copy this link:",link);
+}
 };
+
 const open=document.createElement("button");
 open.textContent="Open Chat";
 open.onclick=()=>location.href=link;
-$("roomResult").append(p,input,copy,open);
+
+result.append(p,input,copy,open);
+await loadRooms();
 }catch(e){
-alert("Room create nahi hui: "+e.message);
+alert("Room create nahi hui: "+errorText(e));
 }
 };
 
 $("send").onclick=async()=>{
-const text=$("message").value.trim();
-if(!text||!currentRoom)return;
+const message=$("message").value.trim();
+if(!message||!currentRoom)return;
+
 $("send").disabled=true;
 try{
 await addDoc(collection(db,"rooms",currentRoom,"messages"),{
-text,
+text:message,
 senderUid:currentUser.uid,
 createdAt:serverTimestamp()
 });
 $("message").value="";
+$("status").textContent="Message sent";
 }catch(e){
-$("status").textContent="Message send nahi hua: "+e.message;
+$("status").textContent="Message send nahi hua: "+errorText(e);
 }
 $("send").disabled=false;
 };
@@ -229,21 +281,73 @@ $("message").addEventListener("keydown",e=>{
 if(e.key==="Enter")$("send").click();
 });
 
-$("share").onclick=async()=>{
+$("share").onclick=()=>{
 const link=location.href;
 const text="Mera Mystery Chat link: "+link;
 window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank");
 };
 
-if(roomId){
+$("logout").onclick=async()=>{
+if(unsubscribe)unsubscribe();
+await signOut(auth);
+location.href=location.pathname;
+};
+
+onAuthStateChanged(auth,async user=>{
+if(starting)return;
+starting=true;
+
 try{
-if(!auth.currentUser){
+if(!user && roomId){
 await signInAnonymously(auth);
+return;
+}
+
+if(!user){
+hide("loading");
+show("login");
+hide("adminPanel");
+hide("chatPanel");
+return;
+}
+
+currentUser=user;
+isAdmin=user.uid===ADMIN_UID;
+
+if(roomId){
+if(!isAdmin&&!user.isAnonymous){
+hide("loading");
+show("chatPanel");
+$("status").textContent=
+"Please open this guest link in a guest session.";
+return;
+}
+await joinRoom(roomId);
+}else if(isAdmin){
+hide("loading");
+hide("login");
+hide("chatPanel");
+show("adminPanel");
+await loadRooms();
+}else{
+hide("loading");
+show("login");
+hide("adminPanel");
+hide("chatPanel");
 }
 }catch(e){
-$("status").textContent="Guest login error: "+e.message;
+hide("loading");
+if(roomId){
+show("chatPanel");
+$("status").textContent="Error: "+errorText(e);
+}else{
+show("login");
+$("loginError").textContent=errorText(e);
 }
+}finally{
+starting=false;
 }
+});
 </script>
 </body>
 </html>
