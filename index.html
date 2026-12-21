@@ -7,53 +7,89 @@
 <title>Mystery Chat</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101323;color:white;font-family:Arial,sans-serif}
-main{max-width:520px;margin:25px auto;padding:18px}
-.card{background:#202640;padding:20px;border-radius:16px;margin-bottom:15px}
-h1{text-align:center;color:#c9a7ff}
-input,button{width:100%;padding:13px;margin:7px 0;border:0;border-radius:9px;font-size:16px}
-input{background:white;color:#222}
-button{background:#8c62dc;color:white;font-weight:bold}
+body{
+ margin:0;background:linear-gradient(135deg,#101323,#241743,#142b48);
+ color:white;font-family:Arial,sans-serif;min-height:100vh
+}
+main{max-width:550px;margin:auto;padding:18px}
+h1{text-align:center;color:#e2c7ff;text-shadow:0 0 15px #a66bff}
+.card{
+ background:rgba(32,38,64,.96);padding:20px;
+ border:1px solid #594b83;border-radius:18px;
+ margin:15px 0;box-shadow:0 8px 25px #0005
+}
+input,button{
+ width:100%;padding:13px;margin:7px 0;
+ border:0;border-radius:10px;font-size:16px
+}
+input{background:#f7f3ff;color:#222}
+button{
+ background:linear-gradient(100deg,#8b5cf6,#3979e8);
+ color:white;font-weight:bold;cursor:pointer
+}
 button:disabled{opacity:.5}
-#chat{height:350px;overflow:auto;background:#151a2c;padding:12px;border-radius:12px}
-.msg{padding:10px;margin:8px 0;border-radius:10px;max-width:85%;overflow-wrap:anywhere}
-.me{background:#57418b;margin-left:auto}
-.other{background:#343d58}
-.small{font-size:12px;color:#c7c7d8}
-.hidden{display:none}
-.roomItem{background:#151a2c;padding:12px;border-radius:10px;margin:10px 0}
+.secondary{background:#414b6d}
+.hidden{display:none!important}
+.small{font-size:12px;color:#c9c5dc;overflow-wrap:anywhere}
+#chat{
+ height:390px;overflow:auto;background:#11182b;
+ padding:12px;border-radius:12px
+}
+.msg{
+ padding:10px;margin:9px 0;border-radius:13px;
+ max-width:88%;overflow-wrap:anywhere;background:#34405f
+}
+.me{background:#6945a8;margin-left:auto}
+.msg img,.msg video{max-width:100%;border-radius:9px}
+.msg audio{width:100%;max-width:250px}
+.roomItem{
+ background:#151d35;padding:13px;margin:10px 0;
+ border-radius:12px;border:1px solid #424b70
+}
+#status,#loginError{overflow-wrap:anywhere}
+hr{border-color:#555}
 </style>
 </head>
 <body>
 <main>
 <h1>✨ Mystery Chat ✨</h1>
-<p id="loading" class="small">Loading...</p>
+<p id="pageStatus" class="small">Connecting...</p>
 
 <div id="login" class="card hidden">
-<h3>Admin Login</h3>
-<input id="email" type="email" placeholder="Admin email">
+<h3>🔐 Admin Login</h3>
+<input id="email" type="email" placeholder="Admin Email">
 <input id="password" type="password" placeholder="Password">
 <button id="loginBtn">Login</button>
 <p id="loginError" class="small"></p>
 </div>
 
 <div id="adminPanel" class="card hidden">
-<h3>Admin Panel</h3>
-<button id="createRoom">Create New Private Chat</button>
+<h2>👑 Admin Panel</h2>
+<h3>Create New Private Chat</h3>
+<input id="friendName" placeholder="Friend Name">
+<input id="friendPhone" type="tel" placeholder="Mobile Number with country code">
+<button id="createRoom">＋ Create Private Chat</button>
 <div id="roomResult"></div>
-<h3>Your Private Chats</h3>
-<div id="roomsList"></div>
-<button id="logout">Logout</button>
+<hr>
+<h3>💬 All Private Chats</h3>
+<div id="roomsList">Loading...</div>
+<button id="logout" class="secondary">Logout</button>
 </div>
 
 <div id="chatPanel" class="card hidden">
-<h3 id="chatTitle">Mystery Chat</h3>
-<p class="small">Yeh ek fictional chat experience hai.</p>
+<h2 id="chatTitle">Mystery Chat</h2>
+<p id="friendInfo" class="small"></p>
 <div id="chat"></div>
-<input id="message" maxlength="1000" placeholder="Apna message likho...">
-<button id="send">Send</button>
-<button id="share">WhatsApp par link share karo</button>
+<input id="message" maxlength="1000" placeholder="Type your message...">
+<button id="send">Send Message</button>
+<hr>
+<h3>📎 Send Media</h3>
+<input id="mediaFile" type="file" accept="image/*,video/*,audio/*">
+<button id="sendMedia">Send Photo / Video / Audio</button>
+<button id="recordBtn" class="secondary">🎙 Start Voice Recording</button>
 <p id="status" class="small"></p>
+<button id="share" class="secondary">Share Chat Link</button>
+<button id="back" class="secondary hidden">Back to Admin Panel</button>
 </div>
 </main>
 
@@ -62,24 +98,28 @@ import {initializeApp}
 from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 
 import {
-getAuth,onAuthStateChanged,signInWithEmailAndPassword,
-signInAnonymously,signOut
+ getAuth,onAuthStateChanged,signInWithEmailAndPassword,
+ signInAnonymously,signOut
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
 import {
-getFirestore,collection,doc,setDoc,getDoc,updateDoc,
-addDoc,onSnapshot,query,orderBy,serverTimestamp,
-getDocs,runTransaction
+ getFirestore,collection,doc,setDoc,getDoc,updateDoc,
+ addDoc,onSnapshot,query,orderBy,serverTimestamp,
+ getDocs,runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
+import {
+ getStorage,ref,uploadBytes,getDownloadURL
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
+
 const firebaseConfig={
-apiKey:"AIzaSyBpDjsh-3czaZbqXndGFoIXYhr_URacmxw",
-authDomain:"mystery-girl-chat.firebaseapp.com",
-projectId:"mystery-girl-chat",
-storageBucket:"mystery-girl-chat.firebasestorage.app",
-messagingSenderId:"350810867557",
-appId:"1:350810867557:web:76641891995746101a038c",
-measurementId:"G-Q0RLYMYNLZ"
+ apiKey:"AIzaSyBpDjsh-3czaZbqXndGFoIXYhr_URacmxw",
+ authDomain:"mystery-girl-chat.firebaseapp.com",
+ projectId:"mystery-girl-chat",
+ storageBucket:"mystery-girl-chat.firebasestorage.app",
+ messagingSenderId:"350810867557",
+ appId:"1:350810867557:web:76641891995746101a038c",
+ measurementId:"G-Q0RLYMYNLZ"
 };
 
 const ADMIN_UID="aOj2dLwrMUVSVVizGJWx2XBBNcg2";
@@ -87,6 +127,7 @@ const ADMIN_UID="aOj2dLwrMUVSVVizGJWx2XBBNcg2";
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
+const storage=getStorage(app);
 
 const $=id=>document.getElementById(id);
 const roomId=new URLSearchParams(location.search).get("room");
@@ -94,259 +135,420 @@ const roomId=new URLSearchParams(location.search).get("room");
 let currentUser=null;
 let currentRoom=null;
 let isAdmin=false;
-let unsubscribe=null;
-let starting=false;
+let stopMessages=null;
+let recorder=null;
+let voiceChunks=[];
+let guestRequested=false;
 
 function show(id){$(id).classList.remove("hidden")}
 function hide(id){$(id).classList.add("hidden")}
 
-function errorText(e){
-return e?.message || "Unknown error";
+function setStatus(text){
+ $("status").textContent=text;
+}
+
+function chatLink(id){
+ return location.origin+location.pathname+"?room="+id;
 }
 
 $("loginBtn").onclick=async()=>{
-$("loginError").textContent="Logging in...";
-try{
-await signInWithEmailAndPassword(
-auth,$("email").value.trim(),$("password").value
-);
-}catch(e){
-$("loginError").textContent="Login failed: "+errorText(e);
-}
+ $("loginError").textContent="Logging in...";
+ try{
+  await signInWithEmailAndPassword(
+   auth,$("email").value.trim(),$("password").value
+  );
+ }catch(e){
+  $("loginError").textContent="Login failed: "+e.message;
+ }
 };
 
 async function loadRooms(){
-const list=$("roomsList");
-list.textContent="Loading chats...";
-try{
-const snap=await getDocs(collection(db,"rooms"));
-list.innerHTML="";
-if(snap.empty){
-list.textContent="Abhi koi chat nahi bani hai.";
-return;
-}
-snap.forEach(item=>{
-const box=document.createElement("div");
-box.className="roomItem";
-const title=document.createElement("p");
-title.textContent="Private Chat: "+item.id;
-const open=document.createElement("button");
-open.textContent="Open Chat";
-open.onclick=()=>location.href=location.pathname+"?room="+item.id;
-const copy=document.createElement("button");
-copy.textContent="Copy Link";
-copy.onclick=async()=>{
-const link=location.origin+location.pathname+"?room="+item.id;
-try{
-await navigator.clipboard.writeText(link);
-copy.textContent="Copied!";
-}catch(e){
-prompt("Copy this link:",link);
-}
-};
-box.append(title,open,copy);
-list.appendChild(box);
-});
-}catch(e){
-list.textContent="Chats load nahi hui: "+errorText(e);
-}
+ const list=$("roomsList");
+ list.textContent="Loading chats...";
+ try{
+  const snap=await getDocs(collection(db,"rooms"));
+  list.innerHTML="";
+  if(snap.empty){
+   list.textContent="Abhi koi chat nahi bani.";
+   return;
+  }
+
+  snap.forEach(item=>{
+   const data=item.data();
+   const box=document.createElement("div");
+   box.className="roomItem";
+
+   const title=document.createElement("b");
+   title.textContent=data.friendName||"Friend";
+
+   const phone=document.createElement("p");
+   phone.textContent=data.friendPhone||"";
+
+   const open=document.createElement("button");
+   open.textContent="Open Chat";
+   open.onclick=()=>location.href=chatLink(item.id);
+
+   const copy=document.createElement("button");
+   copy.textContent="Copy Private Link";
+   copy.className="secondary";
+   copy.onclick=async()=>{
+    const link=chatLink(item.id);
+    try{
+     await navigator.clipboard.writeText(link);
+     copy.textContent="Copied!";
+    }catch(e){
+     prompt("Copy private link:",link);
+    }
+   };
+
+   box.append(title,phone,open,copy);
+   list.appendChild(box);
+  });
+ }catch(e){
+  list.textContent="Error: "+e.message;
+ }
 }
 
 async function joinRoom(id){
-const ref=doc(db,"rooms",id);
-let roomData;
+ const roomRef=doc(db,"rooms",id);
+ let roomData;
 
-await runTransaction(db,async transaction=>{
-const snap=await transaction.get(ref);
-if(!snap.exists())throw Error("Invalid chat link");
+ await runTransaction(db,async transaction=>{
+  const snap=await transaction.get(roomRef);
+  if(!snap.exists())throw Error("Invalid private link");
 
-roomData=snap.data();
+  roomData=snap.data();
 
-if(!isAdmin){
-if(!currentUser.isAnonymous)
-throw Error("Guest link ke liye guest session chahiye.");
+  if(!isAdmin){
+   if(!currentUser.isAnonymous)
+    throw Error("Please open the guest link in a guest session.");
 
-if(roomData.participantUid &&
-roomData.participantUid!==currentUser.uid)
-throw Error("Yeh private chat kisi doosre guest se judi hai.");
+   if(roomData.participantUid &&
+      roomData.participantUid!==currentUser.uid)
+    throw Error("This chat is already connected to another guest.");
 
-if(!roomData.participantUid){
-transaction.update(ref,{participantUid:currentUser.uid});
-}
-}
-});
+   if(!roomData.participantUid){
+    transaction.update(roomRef,{
+     participantUid:currentUser.uid
+    });
+   }
+  }
+ });
 
-currentRoom=id;
-hide("loading");
-hide("login");
-hide("adminPanel");
-show("chatPanel");
+ currentRoom=id;
+ hide("login");
+ hide("adminPanel");
+ show("chatPanel");
 
-$("chatTitle").textContent=isAdmin?"Admin Chat":"Mystery Chat";
-$("status").textContent="Connected";
+ $("chatTitle").textContent=roomData.friendName||"Mystery Chat";
+ $("friendInfo").textContent=
+  isAdmin?(roomData.friendPhone||""):"Private conversation";
 
-if(unsubscribe)unsubscribe();
+ if(isAdmin)show("back");
+ else hide("back");
 
-const q=query(
-collection(db,"rooms",id,"messages"),
-orderBy("createdAt","asc")
-);
+ if(stopMessages)stopMessages();
 
-unsubscribe=onSnapshot(q,snapshot=>{
-const box=$("chat");
-box.innerHTML="";
-snapshot.forEach(item=>{
-const m=item.data();
-const div=document.createElement("div");
-div.className="msg "+
-(m.senderUid===currentUser.uid?"me":"other");
+ const q=query(
+  collection(db,"rooms",id,"messages"),
+  orderBy("createdAt","asc")
+ );
 
-const label=document.createElement("b");
-label.textContent=m.senderUid===ADMIN_UID?"Admin":"Guest";
+ stopMessages=onSnapshot(q,snapshot=>{
+  const box=$("chat");
+  box.innerHTML="";
 
-const content=document.createElement("div");
-content.textContent=m.text;
+  snapshot.forEach(item=>{
+   const m=item.data();
+   const div=document.createElement("div");
+   div.className="msg "+
+    (m.senderUid===currentUser.uid?"me":"");
 
-div.append(label,content);
-box.appendChild(div);
-});
-box.scrollTop=box.scrollHeight;
-},e=>{
-$("status").textContent="Chat error: "+errorText(e);
-});
+   const label=document.createElement("b");
+   label.textContent=m.senderUid===ADMIN_UID?"Admin":"Friend";
+   div.appendChild(label);
+
+   if(m.text){
+    const text=document.createElement("p");
+    text.textContent=m.text;
+    div.appendChild(text);
+   }
+
+   if(m.mediaUrl){
+    let media;
+    if(m.type==="image"){
+     media=document.createElement("img");
+     media.src=m.mediaUrl;
+     media.alt="Shared photo";
+    }else if(m.type==="video"){
+     media=document.createElement("video");
+     media.src=m.mediaUrl;
+     media.controls=true;
+     media.playsInline=true;
+    }else if(m.type==="audio"){
+     media=document.createElement("audio");
+     media.src=m.mediaUrl;
+     media.controls=true;
+    }
+    if(media)div.appendChild(media);
+   }
+
+   box.appendChild(div);
+  });
+
+  box.scrollTop=box.scrollHeight;
+ },e=>setStatus("Message error: "+e.message));
 }
 
 $("createRoom").onclick=async()=>{
-try{
-const ref=doc(collection(db,"rooms"));
-await setDoc(ref,{
-participantUid:null,
-createdAt:serverTimestamp(),
-createdBy:currentUser.uid
-});
+ const name=$("friendName").value.trim();
+ const phone=$("friendPhone").value.trim();
 
-const link=location.origin+location.pathname+"?room="+ref.id;
-const result=$("roomResult");
-result.innerHTML="";
+ if(!name||!phone){
+  alert("Friend name aur mobile number dono likho.");
+  return;
+ }
 
-const p=document.createElement("p");
-p.textContent="New private chat link:";
+ try{
+  const roomRef=doc(collection(db,"rooms"));
+  await setDoc(roomRef,{
+   friendName:name,
+   friendPhone:phone,
+   participantUid:null,
+   createdBy:currentUser.uid,
+   createdAt:serverTimestamp()
+  });
 
-const input=document.createElement("input");
-input.readOnly=true;
-input.value=link;
+  const link=chatLink(roomRef.id);
+  const result=$("roomResult");
+  result.innerHTML="";
 
-const copy=document.createElement("button");
-copy.textContent="Copy Link";
-copy.onclick=async()=>{
-try{
-await navigator.clipboard.writeText(link);
-copy.textContent="Copied!";
-}catch(e){
-prompt("Copy this link:",link);
-}
-};
+  const p=document.createElement("p");
+  p.textContent="Private link created:";
 
-const open=document.createElement("button");
-open.textContent="Open Chat";
-open.onclick=()=>location.href=link;
+  const input=document.createElement("input");
+  input.readOnly=true;
+  input.value=link;
 
-result.append(p,input,copy,open);
-await loadRooms();
-}catch(e){
-alert("Room create nahi hui: "+errorText(e));
-}
+  const copy=document.createElement("button");
+  copy.textContent="Copy Link";
+  copy.onclick=async()=>{
+   try{
+    await navigator.clipboard.writeText(link);
+    copy.textContent="Copied!";
+   }catch(e){
+    prompt("Copy link:",link);
+   }
+  };
+
+  const whatsapp=document.createElement("button");
+  whatsapp.textContent="Share on WhatsApp";
+  whatsapp.onclick=()=>{
+   const number=phone.replace(/\D/g,"");
+   const text=encodeURIComponent("Your private chat link: "+link);
+   window.open(
+    "https://wa.me/"+number+"?text="+text,
+    "_blank"
+   );
+  };
+
+  result.append(p,input,copy,whatsapp);
+  $("friendName").value="";
+  $("friendPhone").value="";
+  await loadRooms();
+
+ }catch(e){
+  alert("Chat create nahi hui: "+e.message);
+ }
 };
 
 $("send").onclick=async()=>{
-const message=$("message").value.trim();
-if(!message||!currentRoom)return;
+ const text=$("message").value.trim();
+ if(!text||!currentRoom)return;
 
-$("send").disabled=true;
-try{
-await addDoc(collection(db,"rooms",currentRoom,"messages"),{
-text:message,
-senderUid:currentUser.uid,
-createdAt:serverTimestamp()
-});
-$("message").value="";
-$("status").textContent="Message sent";
-}catch(e){
-$("status").textContent="Message send nahi hua: "+errorText(e);
-}
-$("send").disabled=false;
+ $("send").disabled=true;
+ try{
+  await addDoc(collection(db,"rooms",currentRoom,"messages"),{
+   text:text,
+   type:"text",
+   senderUid:currentUser.uid,
+   createdAt:serverTimestamp()
+  });
+  $("message").value="";
+  setStatus("Message sent");
+ }catch(e){
+  setStatus("Send error: "+e.message);
+ }
+ $("send").disabled=false;
 };
 
 $("message").addEventListener("keydown",e=>{
-if(e.key==="Enter")$("send").click();
+ if(e.key==="Enter")$("send").click();
 });
 
-$("share").onclick=()=>{
-const link=location.href;
-const text="Mera Mystery Chat link: "+link;
-window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank");
+async function uploadMedia(file,type){
+ if(!currentRoom||!file)return;
+
+ if(file.size>50*1024*1024){
+  setStatus("File 50 MB se chhoti honi chahiye.");
+  return;
+ }
+
+ setStatus("Uploading media...");
+ $("sendMedia").disabled=true;
+
+ try{
+  const safeName=Date.now()+"_"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+  const path="rooms/"+currentRoom+"/"+safeName;
+  const storageRef=ref(storage,path);
+
+  await uploadBytes(storageRef,file,{contentType:file.type});
+  const url=await getDownloadURL(storageRef);
+
+  await addDoc(collection(db,"rooms",currentRoom,"messages"),{
+   text:"",
+   type:type,
+   mediaUrl:url,
+   fileName:file.name,
+   senderUid:currentUser.uid,
+   createdAt:serverTimestamp()
+  });
+
+  setStatus("Media sent!");
+ }catch(e){
+  setStatus("Media upload error: "+e.message);
+ }
+ $("sendMedia").disabled=false;
+}
+
+$("sendMedia").onclick=async()=>{
+ const file=$("mediaFile").files[0];
+ if(!file){
+  setStatus("Pehle photo, video ya audio select karo.");
+  return;
+ }
+
+ let type="audio";
+ if(file.type.startsWith("image/"))type="image";
+ else if(file.type.startsWith("video/"))type="video";
+ else if(!file.type.startsWith("audio/")){
+  setStatus("Only image, video and audio files allowed.");
+  return;
+ }
+
+ await uploadMedia(file,type);
+ $("mediaFile").value="";
+};
+
+$("recordBtn").onclick=async()=>{
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
+  setStatus("Voice recording is not supported in this browser.");
+  return;
+ }
+
+ if(recorder&&recorder.state==="recording"){
+  recorder.stop();
+  $("recordBtn").textContent="🎙 Start Voice Recording";
+  return;
+ }
+
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  recorder=new MediaRecorder(stream);
+  voiceChunks=[];
+
+  recorder.ondataavailable=e=>{
+   if(e.data.size>0)voiceChunks.push(e.data);
+  };
+
+  recorder.onstop=async()=>{
+   stream.getTracks().forEach(track=>track.stop());
+   const blob=new Blob(voiceChunks,{type:recorder.mimeType||"audio/webm"});
+   const ext=blob.type.includes("mp4")?"m4a":"webm";
+   const file=new File([blob],"voice_"+Date.now()+"."+ext,{
+    type:blob.type||"audio/webm"
+   });
+   await uploadMedia(file,"audio");
+  };
+
+  recorder.start();
+  $("recordBtn").textContent="⏹ Stop & Send Voice";
+  setStatus("Recording... Stop dabakar voice bhejo.");
+ }catch(e){
+  setStatus("Microphone error: "+e.message);
+ }
+};
+
+$("share").onclick=async()=>{
+ const link=location.href;
+ try{
+  await navigator.clipboard.writeText(link);
+  setStatus("Chat link copied.");
+ }catch(e){
+  prompt("Copy chat link:",link);
+ }
+};
+
+$("back").onclick=()=>{
+ if(stopMessages)stopMessages();
+ location.href=location.pathname;
 };
 
 $("logout").onclick=async()=>{
-if(unsubscribe)unsubscribe();
-await signOut(auth);
-location.href=location.pathname;
+ if(stopMessages)stopMessages();
+ await signOut(auth);
+ location.href=location.pathname;
 };
 
 onAuthStateChanged(auth,async user=>{
-if(starting)return;
-starting=true;
+ try{
+  if(!user){
+   if(roomId){
+    if(!guestRequested){
+     guestRequested=true;
+     await signInAnonymously(auth);
+    }
+   }else{
+    $("pageStatus").textContent="";
+    show("login");
+    hide("adminPanel");
+    hide("chatPanel");
+   }
+   return;
+  }
 
-try{
-if(!user && roomId){
-await signInAnonymously(auth);
-return;
-}
+  currentUser=user;
+  isAdmin=user.uid===ADMIN_UID;
+  $("pageStatus").textContent="";
 
-if(!user){
-hide("loading");
-show("login");
-hide("adminPanel");
-hide("chatPanel");
-return;
-}
+  if(roomId){
+   if(!isAdmin&&!user.isAnonymous){
+    show("chatPanel");
+    setStatus("Please open this guest link in a guest session.");
+    return;
+   }
+   await joinRoom(roomId);
+  }else if(isAdmin){
+   hide("login");
+   hide("chatPanel");
+   show("adminPanel");
+   await loadRooms();
+  }else{
+   show("login");
+   hide("adminPanel");
+   hide("chatPanel");
+  }
 
-currentUser=user;
-isAdmin=user.uid===ADMIN_UID;
-
-if(roomId){
-if(!isAdmin&&!user.isAnonymous){
-hide("loading");
-show("chatPanel");
-$("status").textContent=
-"Please open this guest link in a guest session.";
-return;
-}
-await joinRoom(roomId);
-}else if(isAdmin){
-hide("loading");
-hide("login");
-hide("chatPanel");
-show("adminPanel");
-await loadRooms();
-}else{
-hide("loading");
-show("login");
-hide("adminPanel");
-hide("chatPanel");
-}
-}catch(e){
-hide("loading");
-if(roomId){
-show("chatPanel");
-$("status").textContent="Error: "+errorText(e);
-}else{
-show("login");
-$("loginError").textContent=errorText(e);
-}
-}finally{
-starting=false;
-}
+ }catch(e){
+  $("pageStatus").textContent="Error: "+e.message;
+  if(roomId){
+   show("chatPanel");
+   setStatus("Chat open nahi hui: "+e.message);
+  }else{
+   show("login");
+   $("loginError").textContent=e.message;
+  }
+ }
 });
 </script>
 </body>
