@@ -86,5 +86,27 @@ function send(){
  box.scrollTop=box.scrollHeight;
 }
 </script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getFirestore } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getAuth } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBpDjsh-3czaZbqXndGFoIXYhr_URacmxw",
+  authDomain: "mystery-girl-chat.firebaseapp.com",
+  projectId: "mystery-girl-chat",
+  storageBucket: "mystery-girl-chat.firebasestorage.app",
+  messagingSenderId: "350810867557",
+  appId: "1:350810867557:web:76641891995746101a038c",
+  measurementId: "G-Q0RLYMYNLZ"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+console.log("MysteryChat Firebase connected");
+</script>
 </body>
 </html>
