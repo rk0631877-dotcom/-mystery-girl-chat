@@ -4,155 +4,122 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mystery Private Chat</title>
+<title>Mystery Private Chat - Admin Login</title>
 
 <style>
-*{box-sizing:border-box}
-body{
-  margin:0;padding:20px;
-  font-family:Arial,sans-serif;
-  background:linear-gradient(135deg,#10152e,#263c70);
-  color:white;min-height:100vh
+* {
+  box-sizing: border-box;
 }
-.container{
-  max-width:650px;margin:35px auto;
-  background:#182344;padding:22px;
-  border-radius:18px;
-  box-shadow:0 10px 35px #0006
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #10152e, #263c70);
 }
-h2{text-align:center;color:#8deaff}
-input,textarea,button{
-  width:100%;padding:13px;margin:8px 0;
-  border:0;border-radius:9px;font-size:16px
+
+.login-box {
+  width: 100%;
+  max-width: 380px;
+  padding: 28px;
+  border-radius: 18px;
+  background: #182344;
+  box-shadow: 0 10px 35px #0006;
+  color: white;
+  text-align: center;
 }
-input,textarea{background:#f1f5ff;color:#111}
-button{
-  background:#08a9d6;color:white;
-  font-weight:bold;cursor:pointer
+
+h2 {
+  color: #8deaff;
+  margin-bottom: 25px;
 }
-button:disabled{opacity:.5}
-.hidden{display:none!important}
-#error{color:#ff8585}
-#status{color:#8deaff;overflow-wrap:anywhere}
-.room{
-  background:#27375f;padding:12px;
-  margin:8px 0;border-radius:10px;
-  overflow-wrap:anywhere
+
+input {
+  width: 100%;
+  padding: 14px;
+  margin: 9px 0;
+  border: none;
+  border-radius: 9px;
+  font-size: 15px;
+  outline: none;
 }
-.room button{background:#526fbd}
-#messages{
-  height:340px;overflow-y:auto;
-  background:#101a35;padding:12px;
-  border-radius:10px;margin:12px 0
+
+button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 15px;
+  border: none;
+  border-radius: 9px;
+  background: #08a9d6;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
 }
-.msg{
-  background:#293d68;padding:10px;
-  border-radius:12px;margin:8px 0;
-  max-width:85%;overflow-wrap:anywhere
+
+button:disabled {
+  opacity: 0.6;
 }
-.mine{background:#075e79;margin-left:auto}
-.msg img,.msg video{max-width:100%;border-radius:8px}
-.msg audio{max-width:100%}
-.small{font-size:12px;color:#c4d2ef}
-a{color:#8deaff;overflow-wrap:anywhere}
-hr{border-color:#526080;margin:20px 0}
+
+#error {
+  color: #ff8585;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+#adminHome {
+  display: none;
+  color: white;
+}
 </style>
 </head>
 
 <body>
-<div class="container">
 
-  <div id="loginBox">
-    <h2>Admin Login</h2>
-    <input id="email" type="email" placeholder="Admin Email">
-    <input id="password" type="password" placeholder="Password">
-    <button id="loginBtn">Login</button>
-    <p id="error"></p>
-  </div>
+<div class="login-box" id="loginBox">
+  <h2>Admin Login</h2>
 
-  <div id="adminHome" class="hidden">
-    <h2>Admin Panel</h2>
-    <button id="createChat">Create New Private Chat</button>
-  </div>
+  <input
+    id="email"
+    type="email"
+    placeholder="Admin Email"
+    autocomplete="username"
+  >
 
-  <div id="createBox" class="hidden">
-    <h2>New Private Chat</h2>
-    <input id="friendName" placeholder="Friend Name">
-    <input id="friendMobile" type="tel" placeholder="Friend Mobile Number">
-    <button id="createBtn">Create Chat</button>
-    <button id="backHome" style="background:#526080">Back</button>
-    <p id="createError"></p>
+  <input
+    id="password"
+    type="password"
+    placeholder="Password"
+    autocomplete="current-password"
+  >
 
-    <hr>
-    <h3>Existing Private Chats</h3>
-    <div id="roomList"></div>
-  </div>
+  <button id="loginBtn">Login</button>
 
-  <div id="chatBox" class="hidden">
-    <h2 id="chatTitle">Private Chat</h2>
-    <p id="chatInfo" class="small"></p>
+  <p id="error"></p>
+</div>
 
-    <div id="shareArea" class="hidden">
-      <p>Private Chat Link:</p>
-      <input id="shareLink" readonly>
-      <button id="copyLink">Copy Link</button>
-      <button id="whatsappShare" style="background:#168b52">
-        Share on WhatsApp
-      </button>
-    </div>
-
-    <div id="messages"></div>
-
-    <form id="messageForm">
-      <textarea id="messageText" rows="2"
-        placeholder="Write a message..."></textarea>
-      <button type="submit">Send Message</button>
-    </form>
-
-    <hr>
-    <label>Send Photo, Video or Audio</label>
-    <input id="mediaFile" type="file"
-      accept="image/*,video/*,audio/*">
-    <button id="uploadBtn">Send Media</button>
-    <p id="uploadStatus"></p>
-
-    <button id="backChats" style="background:#526080">
-      Back to Chats
-    </button>
-  </div>
-
-  <div id="guestError" class="hidden">
-    <h2>Private Chat</h2>
-    <p id="guestErrorText"></p>
-  </div>
-
+<div class="login-box" id="adminHome">
+  <h2>Welcome Admin</h2>
+  <p>Admin login successful.</p>
+  <button id="logoutBtn">Logout</button>
 </div>
 
 <script type="module">
+
 import { initializeApp } from
 "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 
 import {
   getAuth,
   signInWithEmailAndPassword,
-  signInAnonymously,
   onAuthStateChanged,
   signOut
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-
-import {
-  getFirestore,
-  collection,
-  addDoc,
-  getDoc,
-  getDocs,
-  doc,
-  updateDoc,
-  onSnapshot,
-  query,
-  orderBy,
-  serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+} from
+"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
 
 const firebaseConfig = {
@@ -166,421 +133,67 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = getFirestore(app);
 
 const ADMIN_UID = "aOj2dLwrMUVSVVizGJWx2XBBNcg2";
 
-const CLOUD_NAME = "lsu64ogo";
-const UPLOAD_PRESET = "mystery-chat-Upload";
+const loginBox = document.getElementById("loginBox");
+const adminHome = document.getElementById("adminHome");
+const loginBtn = document.getElementById("loginBtn");
+const errorBox = document.getElementById("error");
 
-const $ = id => document.getElementById(id);
+loginBtn.addEventListener("click", async () => {
 
-let currentRoomId = null;
-let currentRoomIsAdmin = false;
-let stopMessages = null;
-let authStarting = false;
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
 
-function show(id) {
-  ["loginBox","adminHome","createBox","chatBox","guestError"]
-    .forEach(x => $(x).classList.add("hidden"));
-  $(id).classList.remove("hidden");
-}
+  errorBox.textContent = "";
 
-function roomFromLink() {
-  return new URLSearchParams(location.hash.slice(1)).get("room");
-}
+  if (!email || !password) {
+    errorBox.textContent = "Enter email and password.";
+    return;
+  }
 
-function showGuestError(message) {
-  $("guestErrorText").textContent = message;
-  show("guestError");
-}
+  loginBtn.disabled = true;
+  loginBtn.textContent = "Logging in...";
 
-$("loginBtn").onclick = async () => {
-  $("error").textContent = "";
   try {
-    await signInWithEmailAndPassword(
+    const result = await signInWithEmailAndPassword(
       auth,
-      $("email").value.trim(),
-      $("password").value
+      email,
+      password
     );
-  } catch (e) {
-    $("error").textContent = e.message;
-  }
-};
 
-$("createChat").onclick = async () => {
-  show("createBox");
-  await loadRooms();
-};
+    if (result.user.uid !== ADMIN_UID) {
+      await signOut(auth);
+      errorBox.textContent = "Admin account only.";
+    }
 
-$("backHome").onclick = () => show("adminHome");
-
-$("createBtn").onclick = async () => {
-  $("createError").textContent = "";
-
-  const name = $("friendName").value.trim();
-  const mobile = $("friendMobile").value.trim();
-
-  if (!name || !mobile) {
-    $("createError").textContent = "Enter friend name and mobile number.";
-    return;
-  }
-
-  $("createBtn").disabled = true;
-
-  try {
-    const roomRef = await addDoc(collection(db, "rooms"), {
-      friendName: name,
-      friendMobile: mobile,
-      participantUid: null,
-      createdAt: serverTimestamp()
-    });
-
-    $("friendName").value = "";
-    $("friendMobile").value = "";
-
-    await openRoom(roomRef.id, true);
-
-  } catch (e) {
-    $("createError").textContent = e.message;
+  } catch (error) {
+    errorBox.textContent = "Login failed: " + error.message;
   } finally {
-    $("createBtn").disabled = false;
-  }
-};
-
-
-async function loadRooms() {
-  $("roomList").textContent = "Loading chats...";
-
-  try {
-    const snap = await getDocs(collection(db, "rooms"));
-    $("roomList").replaceChildren();
-
-    if (snap.empty) {
-      $("roomList").textContent = "No private chats created yet.";
-      return;
-    }
-
-    const rooms = snap.docs.map(d => ({
-      id: d.id,
-      ...d.data()
-    }));
-
-    rooms.sort((a,b) =>
-      (b.createdAt?.seconds || 0) -
-      (a.createdAt?.seconds || 0)
-    );
-
-    rooms.forEach(room => {
-      const box = document.createElement("div");
-      box.className = "room";
-
-      const title = document.createElement("strong");
-      title.textContent = room.friendName || "Private Chat";
-
-      const mobile = document.createElement("p");
-      mobile.textContent = room.friendMobile || "";
-
-      const btn = document.createElement("button");
-      btn.textContent = "Open Chat";
-      btn.onclick = () => openRoom(room.id, true);
-
-      box.append(title, mobile, btn);
-      $("roomList").append(box);
-    });
-
-  } catch (e) {
-    $("roomList").textContent = "Error: " + e.message;
-  }
-}
-
-
-async function openRoom(roomId, isAdmin) {
-  try {
-    const roomRef = doc(db, "rooms", roomId);
-    const roomSnap = await getDoc(roomRef);
-
-    if (!roomSnap.exists()) {
-      throw new Error("This private chat does not exist.");
-    }
-
-    const room = roomSnap.data();
-    const user = auth.currentUser;
-
-    if (!user) throw new Error("Authentication required.");
-
-    if (!isAdmin) {
-      if (!user.isAnonymous) {
-        throw new Error("Guest login required.");
-      }
-
-      if (!room.participantUid) {
-        await updateDoc(roomRef, {
-          participantUid: user.uid
-        });
-      } else if (room.participantUid !== user.uid) {
-        throw new Error("This private link is already connected to another account.");
-      }
-    }
-
-    currentRoomId = roomId;
-    currentRoomIsAdmin = isAdmin;
-
-    $("chatTitle").textContent = room.friendName || "Private Chat";
-    $("chatInfo").textContent =
-      isAdmin ? "Admin Chat" : "Your Private Chat";
-
-    $("shareArea").classList.toggle("hidden", !isAdmin);
-
-    const link = location.origin + location.pathname +
-      "#room=" + encodeURIComponent(roomId);
-
-    $("shareLink").value = link;
-
-    location.hash = "room=" + encodeURIComponent(roomId);
-
-    show("chatBox");
-    listenMessages(roomId);
-
-  } catch (e) {
-    if (isAdmin) {
-      $("createError").textContent = e.message;
-      show("createBox");
-    } else {
-      showGuestError(e.message);
-    }
-  }
-}
-
-
-function listenMessages(roomId) {
-  if (stopMessages) stopMessages();
-
-  $("messages").replaceChildren();
-
-  const messagesRef = collection(db, "rooms", roomId, "messages");
-  const q = query(messagesRef, orderBy("createdAt", "asc"));
-
-  stopMessages = onSnapshot(q, snapshot => {
-    $("messages").replaceChildren();
-
-    snapshot.forEach(messageDoc => {
-      const m = messageDoc.data();
-
-      const bubble = document.createElement("div");
-      bubble.className = "msg" +
-        (m.senderUid === auth.currentUser?.uid ? " mine" : "");
-
-      if (m.type === "text") {
-        bubble.textContent = m.text || "";
-      } else if (m.url) {
-        const mediaUrl = safeCloudinaryUrl(m.url);
-
-        if (!mediaUrl) {
-          bubble.textContent = "Unsupported media link";
-        } else if (m.type === "image") {
-          const img = document.createElement("img");
-          img.src = mediaUrl;
-          img.alt = "Shared image";
-          bubble.append(img);
-        } else if (m.type === "video") {
-          const video = document.createElement("video");
-          video.src = mediaUrl;
-          video.controls = true;
-          bubble.append(video);
-        } else if (m.type === "audio") {
-          const audio = document.createElement("audio");
-          audio.src = mediaUrl;
-          audio.controls = true;
-          bubble.append(audio);
-        }
-      }
-
-      $("messages").append(bubble);
-    });
-
-    $("messages").scrollTop = $("messages").scrollHeight;
-
-  }, error => {
-    $("uploadStatus").textContent = "Message error: " + error.message;
-  });
-}
-
-
-function safeCloudinaryUrl(value) {
-  try {
-    const url = new URL(value);
-    if (url.protocol === "https:" &&
-        url.hostname === "res.cloudinary.com") {
-      return url.href;
-    }
-  } catch {}
-  return null;
-}
-
-
-$("messageForm").onsubmit = async event => {
-  event.preventDefault();
-
-  const text = $("messageText").value.trim();
-  if (!text || !currentRoomId) return;
-
-  try {
-    await addDoc(
-      collection(db, "rooms", currentRoomId, "messages"),
-      {
-        type: "text",
-        text,
-        senderUid: auth.currentUser.uid,
-        createdAt: serverTimestamp()
-      }
-    );
-
-    $("messageText").value = "";
-
-  } catch (e) {
-    alert("Message error: " + e.message);
-  }
-};
-
-
-$("uploadBtn").onclick = async () => {
-  const file = $("mediaFile").files[0];
-
-  if (!file || !currentRoomId) {
-    $("uploadStatus").textContent = "Select a file first.";
-    return;
+    loginBtn.disabled = false;
+    loginBtn.textContent = "Login";
   }
 
-  if (!(file.type.startsWith("image/") ||
-        file.type.startsWith("video/") ||
-        file.type.startsWith("audio/"))) {
-    $("uploadStatus").textContent = "Only photo, video and audio are allowed.";
-    return;
-  }
-
-  if (file.size > 50 * 1024 * 1024) {
-    $("uploadStatus").textContent = "File must be smaller than 50 MB.";
-    return;
-  }
-
-  $("uploadBtn").disabled = true;
-  $("uploadStatus").textContent = "Uploading...";
-
-  try {
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("upload_preset", UPLOAD_PRESET);
-
-    const response = await fetch(
-      `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`,
-      {
-        method: "POST",
-        body: formData
-      }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok) {
-      throw new Error(result.error?.message || "Upload failed.");
-    }
-
-    let type = "image";
-    if (file.type.startsWith("video/")) type = "video";
-    if (file.type.startsWith("audio/")) type = "audio";
-
-    await addDoc(
-      collection(db, "rooms", currentRoomId, "messages"),
-      {
-        type,
-        url: result.secure_url,
-        senderUid: auth.currentUser.uid,
-        createdAt: serverTimestamp()
-      }
-    );
-
-    $("mediaFile").value = "";
-    $("uploadStatus").textContent = "Media sent successfully.";
-
-  } catch (e) {
-    $("uploadStatus").textContent = "Error: " + e.message;
-  } finally {
-    $("uploadBtn").disabled = false;
-  }
-};
-
-
-$("copyLink").onclick = async () => {
-  try {
-    await navigator.clipboard.writeText($("shareLink").value);
-    $("uploadStatus").textContent = "Private link copied.";
-  } catch {
-    $("shareLink").select();
-    $("uploadStatus").textContent = "Select and copy the link.";
-  }
-};
-
-$("whatsappShare").onclick = () => {
-  const link = $("shareLink").value;
-  const text = "Your private chat link: " + link;
-  window.open(
-    "https://wa.me/?text=" + encodeURIComponent(text),
-    "_blank"
-  );
-};
-
-
-$("backChats").onclick = () => {
-  if (stopMessages) stopMessages();
-  stopMessages = null;
-  currentRoomId = null;
-  location.hash = "";
-  show("createBox");
-  if (currentRoomIsAdmin) loadRooms();
-};
-
-
-onAuthStateChanged(auth, async user => {
-  if (authStarting) return;
-
-  const roomId = roomFromLink();
-
-  if (!user) {
-    if (roomId) {
-      authStarting = true;
-      try {
-        await signInAnonymously(auth);
-      } catch (e) {
-        showGuestError("Guest login failed: " + e.message);
-      } finally {
-        authStarting = false;
-      }
-    } else {
-      show("loginBox");
-    }
-    return;
-  }
-
-  if (user.uid === ADMIN_UID) {
-    if (roomId) {
-      await openRoom(roomId, true);
-    } else {
-      show("adminHome");
-    }
-    return;
-  }
-
-  if (roomId && user.isAnonymous) {
-    await openRoom(roomId, false);
-    return;
-  }
-
-  await signOut(auth);
-  $("error").textContent = "Admin account only.";
-  show("loginBox");
 });
 
+onAuthStateChanged(auth, user => {
+
+  if (user && user.uid === ADMIN_UID) {
+    loginBox.style.display = "none";
+    adminHome.style.display = "block";
+  } else {
+    loginBox.style.display = "block";
+    adminHome.style.display = "none";
+  }
+
+});
+
+document.getElementById("logoutBtn").onclick = async () => {
+  await signOut(auth);
+};
+
 </script>
+
 </body>
 </html>
