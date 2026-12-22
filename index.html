@@ -125,6 +125,57 @@ button:disabled {
   <button id="backHome">Back</button>
 </div>
 
+// Add signOut to your Firebase Auth import:
+// signOut
+
+const createChat = document.getElementById("createChat");
+const createBox = document.getElementById("createBox");
+const adminHome = document.getElementById("adminHome");
+const loginBox = document.getElementById("loginBox");
+
+createChat.onclick = () => {
+  adminHome.style.display = "none";
+  createBox.style.display = "block";
+};
+
+document.getElementById("backHome").onclick = () => {
+  createBox.style.display = "none";
+  adminHome.style.display = "block";
+};
+
+document.getElementById("logoutBtn").onclick = async () => {
+  await signOut(auth);
+};
+
+document.getElementById("createBtn").onclick = () => {
+  const name = document.getElementById("friendName").value.trim();
+  const mobile = document.getElementById("friendMobile").value.trim();
+
+  if (!name || !mobile) {
+    document.getElementById("createError").textContent =
+      "Enter friend name and mobile number.";
+    return;
+  }
+
+  document.getElementById("createError").textContent =
+    "Details entered. Firebase chat creation code is the next part.";
+};
+
+onAuthStateChanged(auth, user => {
+  loginBox.style.display = "none";
+  adminHome.style.display = "none";
+  createBox.style.display = "none";
+
+  if (!user) {
+    loginBox.style.display = "block";
+  } else if (user.uid === ADMIN_UID) {
+    adminHome.style.display = "block";
+  } else {
+    signOut(auth);
+    loginBox.style.display = "block";
+  }
+});
+
 <script type="module">
 
 import { initializeApp } from
