@@ -108,6 +108,23 @@ button:disabled {
   <button id="logoutBtn">Logout</button>
 </div>
 
+
+<!-- ADMIN HOME -->
+<div id="adminHome" style="display:none">
+  <h2>Welcome Admin</h2>
+  <button id="createChat">Create New Private Chat</button>
+  <button id="logoutBtn">Logout</button>
+</div>
+<!-- CREATE PRIVATE CHAT -->
+<div id="createBox" style="display:none">
+  <h2>Create Private Chat</h2>
+  <input id="friendName" placeholder="Friend Name">
+  <input id="friendMobile" placeholder="Friend Mobile Number">
+  <button id="createBtn">Create Chat</button>
+  <p id="createError"></p>
+  <button id="backHome">Back</button>
+</div>
+
 <script type="module">
 
 import { initializeApp } from
